@@ -27,3 +27,5 @@ reports
 *.sln
 *.sw?
 code_template.zip
+
+.vercel
