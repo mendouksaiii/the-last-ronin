@@ -336,7 +336,11 @@ export class Renderer {
 
   // ---------- Zone ----------
 
-  private rebuildZone() {
+  needsZoneRebuild(): boolean {
+    return this.game.zoneVersion !== this.zoneVersion;
+  }
+
+  rebuildGeometry() {
     const g = this.game;
     this.zoneVersion = g.zoneVersion;
     if (this.city) {
@@ -369,6 +373,21 @@ export class Renderer {
     this.ambient = new Ambient(ground, this.lean);
     this.dressing = new Dressing(g.zone, this.city, ground, this.lean);
     this.scene.add(this.crowd.group, this.ambient.group, this.dressing.group);
+
+    for (const v of this.enemies.values()) this.dropChar(v);
+    this.enemies.clear();
+    for (const v of this.npcs.values()) this.dropChar(v);
+    this.npcs.clear();
+    for (const o of this.objects.values()) this.scene.remove(o);
+    this.objects.clear();
+    this.nearLights.length = 0;
+    this.lightT = 0;
+    this.first = true;
+  }
+
+  compileScene() {
+    const g = this.game;
+    const nation = g.zone.id === "memory" ? "ash" : g.zone.nation;
     const env = g.zone.env;
     this.scene.fog = new THREE.FogExp2(env.fog, env.fogDensity);
     if (this.scene.background instanceof THREE.Texture) this.scene.background.dispose();
@@ -394,18 +413,14 @@ export class Renderer {
     };
     this.rim.color.set(rimColors[nation]);
 
-    for (const v of this.enemies.values()) this.dropChar(v);
-    this.enemies.clear();
-    for (const v of this.npcs.values()) this.dropChar(v);
-    this.npcs.clear();
-    for (const o of this.objects.values()) this.scene.remove(o);
-    this.objects.clear();
-    this.nearLights.length = 0;
-    this.lightT = 0;
-    this.first = true;
     if (!this.softwareGl && !this.contextLost) {
       this.renderer.compile(this.scene, this.camera);
     }
+  }
+
+  private rebuildZone() {
+    this.rebuildGeometry();
+    this.compileScene();
   }
 
   private dropChar(v: CharView) {

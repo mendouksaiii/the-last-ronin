@@ -1,12 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { ComicReader } from "@/components/comic/ComicReader";
 import { EndingScreen } from "@/components/game/EndingScreen";
-import { GameScreen } from "@/components/game/GameScreen";
+import { LoadingScreen } from "@/components/game/LoadingScreen";
 import { TitleScreen } from "@/components/game/TitleScreen";
+import { loadingInfoForZone } from "@/game/data/loading";
 import { sound } from "@/game/audio/soundEngine";
 import { PROLOGUE } from "@/game/data/story";
 import { clearSave, loadSave, newSave, writeSave } from "@/game/save";
 import type { SaveData } from "@/game/types";
+
+const GameScreen = lazy(() =>
+  import("@/components/game/GameScreen").then((m) => ({ default: m.GameScreen })),
+);
 
 type Screen = "title" | "prologue" | "game" | "ending";
 
@@ -53,15 +58,22 @@ const Index = () => {
   }
 
   if (screen === "game" && save) {
+    const fallbackInfo = {
+      ...loadingInfoForZone(save.nation),
+      stage: "Loading 3D engine",
+      progress: 12,
+    };
     return (
-      <GameScreen
-        save={save}
-        onEnding={onEnding}
-        onExitTitle={() => {
-          setStored(loadSave() ?? save);
-          setScreen("title");
-        }}
-      />
+      <Suspense fallback={<LoadingScreen fixed visible info={fallbackInfo} />}>
+        <GameScreen
+          save={save}
+          onEnding={onEnding}
+          onExitTitle={() => {
+            setStored(loadSave() ?? save);
+            setScreen("title");
+          }}
+        />
+      </Suspense>
     );
   }
 

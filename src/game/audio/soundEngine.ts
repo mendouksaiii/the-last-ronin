@@ -407,6 +407,21 @@ class SoundEngine {
     }
   }
 
+  /** Preloads the target district's music, weather ambience, and core combat SFX up to a safe timeout. */
+  async preloadZoneAudio(music: MusicKey, amb: AmbientKey, timeoutMs = 1500): Promise<void> {
+    if (typeof window === "undefined") return;
+    this.ensureContext();
+    const urls: string[] = [];
+    if (music !== "none") urls.push(MUSIC_URLS[music]);
+    if (amb !== "none") urls.push(AMBIENT_URLS[amb]);
+    for (const k of ["swingLight", "hitFlesh", "parry", "dodge", "stepWet"] as const) {
+      if (SFX_URLS[k][0]) urls.push(SFX_URLS[k][0]);
+    }
+    const jobs = Promise.allSettled(urls.map((u) => this.loadBuffer(u)));
+    const cap = new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs));
+    await Promise.race([jobs.then(() => undefined), cap]);
+  }
+
   private fadeOutLoop(loop: ActiveLoop | null, fadeSec: number) {
     const ctx = this.ctx;
     if (!loop || !ctx) return;

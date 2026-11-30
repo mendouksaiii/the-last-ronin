@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Home, Map as MapIcon, Pause, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { ComicReader } from "@/components/comic/ComicReader";
@@ -9,11 +9,13 @@ import { Game } from "@/game/engine/game";
 import { Renderer } from "@/game/render/renderer";
 import { nextMission } from "@/game/save";
 import { getSettings, subscribeSettings, updateSettings } from "@/game/settings";
-import type { ComicPage, HudState, Mission, SaveData } from "@/game/types";
+import type { ComicPage, HudState, Mission, NationId, SaveData } from "@/game/types";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { cn } from "@/lib/utils";
 import { ControlHints } from "./ControlHints";
 import { BossBar, QuestTracker, StatusPanel } from "./HudPanels";
+import { LoadingScreen } from "./LoadingScreen";
+import { loadingInfoForZone, type LoadingInfo } from "@/game/data/loading";
 import { PauseMenu } from "./PauseMenu";
 import { QuestLog } from "./QuestLog";
 import { QuestOffer } from "./QuestOffer";
@@ -35,12 +37,19 @@ interface Comic {
 
 type Panel = "map" | "log" | "pause" | null;
 
+const nextFrame = () => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+
 /** The playable world: the 3D view, the HUD and the comic pages that tell the story. */
 export function GameScreen({ save, onEnding, onExitTitle }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef<Game | null>(null);
+  const rendererRef = useRef<Renderer | null>(null);
   const comicId = useRef(0);
+  const loadJobRef = useRef(0);
+  const mountedRef = useRef(true);
+  const pendingMemoryTitleRef = useRef<string | null>(null);
+
   const [hud, setHud] = useState<HudState | null>(null);
   const [comic, setComic] = useState<Comic | null>(null);
   const [offer, setOffer] = useState<Mission | null>(null);
@@ -49,12 +58,66 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
   const [settings, setSettings] = useState(() => getSettings());
   const [failed, setFailed] = useState(false);
   const [contextLost, setContextLost] = useState(false);
+  const [loading, setLoading] = useState<LoadingInfo | null>(() => ({
+    ...loadingInfoForZone(save.nation),
+    stage: "Initializing 3D stage",
+    progress: 18,
+  }));
+  const [loadingVisible, setLoadingVisible] = useState(true);
   const [, setVersion] = useState(0);
   const touch = useCoarsePointer();
 
   useEffect(() => subscribeSettings(setSettings), []);
 
+  const runZoneLoad = useCallback(
+    async (base: Omit<LoadingInfo, "stage" | "progress">, beforeRebuild?: () => void) => {
+      const job = ++loadJobRef.current;
+      const alive = () => mountedRef.current && loadJobRef.current === job;
+      if (gameRef.current) gameRef.current.paused = true;
+      setLoadingVisible(true);
+      setLoading({ ...base, stage: "Preparing district stage", progress: 24 });
+
+      await nextFrame();
+      await nextFrame();
+      if (!alive()) return;
+
+      beforeRebuild?.();
+      const game = gameRef.current;
+      const renderer = rendererRef.current;
+      if (!game || !renderer) return;
+
+      if (renderer.needsZoneRebuild()) {
+        setLoading({ ...base, stage: "Building district geometry", progress: 48 });
+        await nextFrame();
+        if (!alive()) return;
+        renderer.rebuildGeometry();
+
+        setLoading({ ...base, stage: "Compiling lighting & shaders", progress: 76 });
+        await nextFrame();
+        if (!alive()) return;
+        renderer.compileScene();
+      }
+
+      setLoading({ ...base, stage: "Loading district audio", progress: 90 });
+      const musicKey = game.memory ? "ash" : game.save.nation;
+      await sound.preloadZoneAudio(musicKey, game.zone.env.precip, 1400);
+      if (!alive()) return;
+
+      renderer.frame(0);
+      setLoading({ ...base, stage: "Ready", progress: 100 });
+      await new Promise<void>((r) => window.setTimeout(r, 140));
+      if (!alive()) return;
+
+      setLoadingVisible(false);
+      window.setTimeout(() => {
+        if (mountedRef.current && loadJobRef.current === job) setLoading(null);
+      }, 320);
+    },
+    [],
+  );
+
   useEffect(() => {
+    mountedRef.current = true;
     const host = hostRef.current;
     if (!host) return;
     const game = new Game(
@@ -76,12 +139,17 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
     try {
       renderer = new Renderer(host, game, window.matchMedia("(pointer: coarse)").matches, setContextLost);
     } catch {
+      setLoadingVisible(false);
+      setLoading(null);
       setFailed(true);
       return;
     }
     game.onFrame = (dt) => renderer.frame(dt);
     gameRef.current = game;
+    rendererRef.current = renderer;
+    game.paused = true;
     game.start();
+    void runZoneLoad(loadingInfoForZone(save.nation));
 
     // Mouse: left button light attack, right button heavy, middle lock-on; moving turns the camera.
     const canvas = renderer.canvas;
@@ -108,7 +176,10 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
     window.addEventListener("pointermove", moveMouse);
     canvas.addEventListener("contextmenu", menu);
     document.addEventListener("pointerlockchange", onLockChange);
+    const jobCounter = loadJobRef;
     return () => {
+      mountedRef.current = false;
+      jobCounter.current++;
       canvas.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", moveMouse);
       canvas.removeEventListener("contextmenu", menu);
@@ -118,18 +189,19 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
       setPointerLocked(false);
       game.stop();
       renderer.dispose();
+      rendererRef.current = null;
       gameRef.current = null;
     };
-  }, [save, onEnding]);
+  }, [save, onEnding, runZoneLoad]);
 
   const overlay = !!comic || !!offer || !!panel;
   useEffect(() => {
-    if (gameRef.current) gameRef.current.paused = overlay || contextLost;
-    if (overlay || contextLost) document.exitPointerLock?.();
-  }, [overlay, contextLost]);
+    if (gameRef.current) gameRef.current.paused = overlay || contextLost || loadingVisible;
+    if (overlay || contextLost || loadingVisible) document.exitPointerLock?.();
+  }, [overlay, contextLost, loadingVisible]);
 
   // Esc/P toggles Pause, M opens Map, I opens Quests, H toggles HUD control hints.
-  const blocked = !!comic || !!offer;
+  const blocked = !!comic || !!offer || loadingVisible || contextLost;
   const memoryLocked = !!hud?.memory;
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
@@ -199,9 +271,18 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
       )}
 
       {contextLost && !failed && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-background/85 p-6 text-center">
-          <p className="max-w-sm border border-border bg-secondary px-4 py-3 text-sm font-bold text-foreground">Restoring graphics context...</p>
-        </div>
+        <LoadingScreen
+          visible
+          info={{
+            ...loadingInfoForZone(save.nation, hud?.memory),
+            stage: "Restoring graphics context",
+            progress: 50,
+          }}
+        />
+      )}
+
+      {loading && !failed && !contextLost && (
+        <LoadingScreen info={loading} visible={loadingVisible} />
       )}
 
       {hud && game && (
@@ -249,7 +330,8 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
                 className="whitespace-nowrap"
                 onClick={() => {
                   sound.playSfx("uiClick", { volume: 0.75 });
-                  game.returnToVillage();
+                  if (hud.memory) void runZoneLoad(loadingInfoForZone(save.nation), () => game.returnToVillage());
+                  else game.returnToVillage();
                 }}
                 title={hud.memory ? "Leave the memory" : "Return to the hideout"}
               >
@@ -315,10 +397,10 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
           save={save}
           busy={!!hud?.objective}
           onClose={() => setPanel(null)}
-          onTravel={(id) => {
+          onTravel={(id: NationId) => {
             sound.playSfx("uiClick", { volume: 0.75 });
             setPanel(null);
-            game.travel(id);
+            void runZoneLoad(loadingInfoForZone(id), () => game.travel(id));
           }}
         />
       )}
@@ -334,7 +416,8 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
           onResume={resumeGameplay}
           onReturnHideout={() => {
             setPanel(null);
-            game.returnToVillage();
+            if (hud.memory) void runZoneLoad(loadingInfoForZone(save.nation), () => game.returnToVillage());
+            else game.returnToVillage();
           }}
           onExitTitle={() => {
             setPanel(null);
@@ -350,6 +433,7 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
           onDecline={() => setOffer(null)}
           onAccept={() => {
             sound.playSfx("uiClick", { volume: 0.8 });
+            pendingMemoryTitleRef.current = offer.cls === "Memory" ? offer.title : null;
             setOffer(null);
             game.accept(offer);
           }}
@@ -361,8 +445,18 @@ export function GameScreen({ save, onEnding, onExitTitle }: Props) {
           key={comic.id}
           pages={comic.pages}
           onDone={() => {
+            const then = comic.then;
+            const memoryTitle = pendingMemoryTitleRef.current;
+            pendingMemoryTitleRef.current = null;
             setComic(null);
-            comic.then();
+            if (memoryTitle) {
+              void runZoneLoad(loadingInfoForZone(save.nation, true, memoryTitle), then);
+              return;
+            }
+            then();
+            if (rendererRef.current?.needsZoneRebuild()) {
+              void runZoneLoad(loadingInfoForZone(save.nation));
+            }
           }}
         />
       )}

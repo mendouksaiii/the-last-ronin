@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
+import { SceneArt } from "@/components/comic/SceneArt";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,8 +29,16 @@ export function TitleScreen({ save, onContinue, onNew }: Props) {
   const [confirm, setConfirm] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [muted, setMuted] = useState(() => getSettings().muted);
+  const [artLoaded, setArtLoaded] = useState(false);
+  const [artFailed, setArtFailed] = useState(false);
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => subscribeSettings((next) => setMuted(next.muted)), []);
+
+  useEffect(() => {
+    const img = heroImgRef.current;
+    if (img?.complete && img.naturalWidth > 0) setArtLoaded(true);
+  }, []);
 
   useEffect(() => {
     sound.unlock();
@@ -56,7 +65,21 @@ export function TitleScreen({ save, onContinue, onNew }: Props) {
 
   return (
     <main className="relative flex h-full w-full flex-col items-center justify-end overflow-hidden bg-gradient-ink">
-      <img src={ART.title} alt="Ren, a turtle ronin, stands in a rain-soaked ruined New York street under red neon" crossOrigin="anonymous" className="absolute inset-0 h-full w-full animate-fade-in object-cover" />
+      <div className="pointer-events-none absolute inset-0 opacity-65">
+        <SceneArt scene="lanterns" actors={["ren"]} />
+      </div>
+      {!artFailed && (
+        <img
+          ref={heroImgRef}
+          src={ART.title}
+          alt="Ren, a turtle ronin, stands in a rain-soaked ruined New York street under red neon"
+          crossOrigin="anonymous"
+          referrerPolicy="no-referrer"
+          onLoad={() => setArtLoaded(true)}
+          onError={() => setArtFailed(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${artLoaded ? "opacity-100" : "opacity-0"}`}
+        />
+      )}
       <div className="absolute inset-0 bg-gradient-veil" />
       <div className="halftone absolute inset-0 opacity-30" />
 
