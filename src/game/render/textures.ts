@@ -999,6 +999,161 @@ export function shellTextures() {
   return shell;
 }
 
+let roninShell: { map: THREE.Texture; normal: THREE.Texture } | null = null;
+
+/** Gritty dark charcoal-iron Ronin carapace with layered scutes, steel edge wear, and battle cracks. */
+export function roninShellTextures() {
+  if (roninShell) return roninShell;
+  const size = 512;
+  const rnd = mulberry(137);
+  const col = canvas(size, size);
+  const hgt = canvas(size, size);
+  const c = col.ctx;
+  const h = hgt.ctx;
+  c.fillStyle = rgb(26, 28, 32);
+  c.fillRect(0, 0, size, size);
+  h.fillStyle = grey(36);
+  h.fillRect(0, 0, size, size);
+
+  const rad = 74;
+  for (let row = -1; row < 6; row++) {
+    for (let k = -1; k < 6; k++) {
+      const cx = k * rad * 1.72 + (row % 2 ? rad * 0.86 : 0);
+      const cy = row * rad * 1.48;
+      for (let ring = 7; ring >= 1; ring--) {
+        const rr = (rad * 0.9 * ring) / 7;
+        const t = ring / 7;
+        const jitter = (rnd() - 0.5) * 8;
+        const baseV = 74 - t * 32 + jitter;
+        c.fillStyle = rgb(baseV * 0.94, baseV * 0.98, baseV * 1.04);
+        h.fillStyle = grey(238 - t * 135);
+        for (const ctx of [c, h]) {
+          ctx.beginPath();
+          for (let s = 0; s < 6; s++) {
+            const a = Math.PI / 6 + (s * Math.PI) / 3;
+            const px = cx + Math.cos(a) * rr;
+            const py = cy + Math.sin(a) * rr;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      // Dark crevice outline around each scute plate.
+      c.strokeStyle = rgb(14, 15, 18, 0.88);
+      h.strokeStyle = grey(24, 0.9);
+      for (const ctx of [c, h]) {
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let s = 0; s < 6; s++) {
+          const a = Math.PI / 6 + (s * Math.PI) / 3;
+          const px = cx + Math.cos(a) * rad * 0.92;
+          const py = cy + Math.sin(a) * rad * 0.92;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+  }
+  // Rain grime speckles & pale steel-ash battle gouges across scutes.
+  noise(c, size, size, rnd, 1600, [1, 4], [25, 85]);
+  for (let i = 0; i < 110; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const dx = (rnd() - 0.5) * 68;
+    const dy = (rnd() - 0.5) * 68;
+    c.strokeStyle = i % 3 === 0 ? rgb(145, 148, 150, 0.45) : rgb(18, 20, 24, 0.72);
+    h.strokeStyle = grey(22, 0.88);
+    for (const ctx of [c, h]) {
+      ctx.lineWidth = 1 + rnd() * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.stroke();
+    }
+  }
+  roninShell = { map: repeat(colorTex(col.c)), normal: repeat(dataTex(normalFromHeight(hgt.c, 3.6))) };
+  return roninShell;
+}
+
+let roninPlastron: { map: THREE.Texture; normal: THREE.Texture } | null = null;
+
+/** Weathered bone-ash chest plastron with dark battle cracks, dirt grime, and plate crevices. */
+export function roninPlastronTextures() {
+  if (roninPlastron) return roninPlastron;
+  const size = 512;
+  const rnd = mulberry(271);
+  const col = canvas(size, size);
+  const hgt = canvas(size, size);
+  const c = col.ctx;
+  const h = hgt.ctx;
+  c.fillStyle = rgb(148, 138, 118);
+  c.fillRect(0, 0, size, size);
+  h.fillStyle = grey(175);
+  h.fillRect(0, 0, size, size);
+  noise(c, size, size, rnd, 2400, [1.5, 6], [85, 165]);
+  noise(h, size, size, rnd, 2200, [1.2, 4.5], [140, 205]);
+
+  // Branching battle cracks & deep gouges across the bone plate.
+  for (let i = 0; i < 42; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const steps = 4 + Math.floor(rnd() * 5);
+    const baseAngle = rnd() * Math.PI * 2;
+    const w = 0.8 + rnd() * 1.5;
+    c.strokeStyle = rgb(36, 32, 26, 0.65);
+    h.strokeStyle = grey(38, 0.85);
+    for (const ctx of [c, h]) {
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      let cx = x;
+      let cy = y;
+      for (let s = 0; s < steps; s++) {
+        const a = baseAngle + (rnd() - 0.5) * 0.9;
+        cx += Math.cos(a) * (10 + rnd() * 16);
+        cy += Math.sin(a) * (10 + rnd() * 16);
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+  }
+  roninPlastron = { map: repeat(colorTex(col.c)), normal: repeat(dataTex(normalFromHeight(hgt.c, 2.8))) };
+  return roninPlastron;
+}
+
+let roninSkin: THREE.Texture | null = null;
+
+/** Battle-scarred olive-slate reptile skin albedo modulation map (multiplies material color). */
+export function roninSkinMap() {
+  if (roninSkin) return roninSkin;
+  const size = 256;
+  const rnd = mulberry(311);
+  const { c, ctx } = canvas(size, size);
+  ctx.fillStyle = rgb(212, 218, 208);
+  ctx.fillRect(0, 0, size, size);
+  // Subtle mottled darker scale grime patches & rain streaks.
+  noise(ctx, size, size, rnd, 1400, [1, 4.5], [150, 232]);
+  // Pale scarred slash marks across limbs/shoulders.
+  for (let i = 0; i < 18; i++) {
+    const x = rnd() * size;
+    const y = rnd() * size;
+    const dx = (rnd() - 0.5) * 44;
+    const dy = (rnd() - 0.5) * 44;
+    ctx.strokeStyle = rgb(238, 240, 230, 0.52);
+    ctx.lineWidth = 1.2 + rnd() * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + dx, y + dy);
+    ctx.stroke();
+  }
+  roninSkin = repeat(colorTex(c, 4), 2, 2);
+  return roninSkin;
+}
+
 // ---------- Signs and particles ----------
 
 /** One row per word, white on black: neon colour comes from the vertex colours. */

@@ -15,17 +15,17 @@ const clamp01 = (k: number) => Math.max(0, Math.min(1, k));
 
 export function heroLook(w: WeaponId): Look {
   return {
-    skin: 0x525e46,
-    cloth: 0x1b1a1c,
-    accent: 0x7c151c,
-    scale: 1.04,
-    bulk: 1.22,
+    skin: 0x454f40,
+    cloth: 0x18181b,
+    accent: 0x6e1319,
+    scale: 1.05,
+    bulk: 1.28,
     head: "turtle",
     gear: w,
-    eyes: 0xf3eee4,
-    eyeGlow: 0.95,
-    shell: 0x7c7872,
-    cloak: 0x101115,
+    eyes: 0xf4efe6,
+    eyeGlow: 1.05,
+    shell: 0x2d3138,
+    cloak: 0x111216,
     outfit: "ronin",
     seed: 7,
   };
@@ -150,48 +150,48 @@ export function survivorLook(h: number): Look {
 type Key = Partial<Pose>;
 
 const GUARD: Record<WeaponId, Key> = {
-  katana: { armR: [-0.82, 0.22, -1.04], armL: [-0.94, -0.18, -1.08], wrist: 0.34, twist: -0.22, lean: 0.12, crouch: 0.12, gearA: 0 },
-  bo: { armR: [-0.55, 0.3, -0.85], armL: [-0.65, -0.1, -1.2], wrist: 0, twist: -0.35, lean: 0.1, crouch: 0.1, gearA: 0 },
-  nunchaku: { armR: [-0.45, 0.25, -1.5], armL: [-0.7, 0.05, -1.5], wrist: 0.5, twist: -0.14, lean: 0.14, crouch: 0.12, gearA: 2.6 },
-  kusari: { armR: [-0.35, 0.3, -1.0], armL: [-0.6, -0.05, -1.45], wrist: 0, twist: -0.14, lean: 0.08, crouch: 0.08, gearA: 0.55 },
+  katana: { armR: [-0.82, 0.22, -1.04], armL: [-0.94, -0.18, -1.08], wrist: 0.34, wristL: 0.38, twist: -0.22, lean: 0.16, crouch: 0.16, head: 0.05, gearA: 0 },
+  bo: { armR: [-0.55, 0.3, -0.85], armL: [-0.65, -0.1, -1.2], wrist: 0, wristL: 0.22, twist: -0.35, lean: 0.14, crouch: 0.15, head: 0.05, gearA: 0 },
+  nunchaku: { armR: [-0.45, 0.25, -1.5], armL: [-0.7, 0.05, -1.5], wrist: 0.5, wristL: 0.2, twist: -0.14, lean: 0.16, crouch: 0.16, head: 0.05, gearA: 2.6 },
+  kusari: { armR: [-0.35, 0.3, -1.0], armL: [-0.6, -0.05, -1.45], wrist: 0, wristL: 0.15, twist: -0.14, lean: 0.12, crouch: 0.14, head: 0.04, gearA: 0.55 },
 };
 
 const BLOCK: Record<WeaponId, Key> = {
-  katana: { armR: [-1.42, 0.28, -1.26], armL: [-1.38, -0.28, -1.24], wrist: 1.05, twist: -0.08, lean: 0.08, crouch: 0.26 },
-  bo: { armR: [-1.3, 0.4, -1.1], armL: [-1.3, -0.3, -1.3], wrist: 0, twist: 0, crouch: 0.24 },
-  nunchaku: { armR: [-1.2, 0.3, -1.7], armL: [-1.25, -0.2, -1.8], wrist: -0.6, crouch: 0.24 },
-  kusari: { armR: [-1.2, 0.3, -1.6], armL: [-1.25, -0.2, -1.8], wrist: -0.6, crouch: 0.24, gearA: 0.4 },
+  katana: { armR: [-1.42, 0.28, -1.26], armL: [-1.38, -0.28, -1.24], wrist: 1.05, wristL: 0.95, twist: -0.08, lean: 0.08, crouch: 0.26 },
+  bo: { armR: [-1.3, 0.4, -1.1], armL: [-1.3, -0.3, -1.3], wrist: 0, wristL: 0.28, twist: 0, crouch: 0.24 },
+  nunchaku: { armR: [-1.2, 0.3, -1.7], armL: [-1.25, -0.2, -1.8], wrist: -0.6, wristL: 0.2, crouch: 0.24 },
+  kusari: { armR: [-1.2, 0.3, -1.6], armL: [-1.25, -0.2, -1.8], wrist: -0.6, wristL: 0.2, crouch: 0.24, gearA: 0.4 },
 };
 
 /** Ghost of Tsushima–inspired martial stances: wind-up coil, explosive strike snap & Zanshin silhouette. */
 const ANIM: Record<MoveAnim, { wind: Key; strike: Key; stanceR: [number, number, number]; stanceL: [number, number, number] }> = {
   slashR: {
-    wind: { armR: [-2.68, 0.98, -0.42], armL: [-2.35, 0.48, -0.62], twist: -0.9, wrist: 0.38, lean: -0.08, crouch: 0.22, bank: 0.1 },
-    strike: { armR: [-1.12, -0.82, -0.08], armL: [-1.02, -1.02, -0.18], twist: 0.94, wrist: 1.48, lean: 0.34, crouch: 0.36, bank: -0.16 },
+    wind: { armR: [-2.68, 0.98, -0.42], armL: [-2.35, 0.48, -0.62], twist: -0.9, wrist: 0.38, wristL: 0.32, lean: -0.08, crouch: 0.22, bank: 0.1 },
+    strike: { armR: [-1.12, -0.82, -0.08], armL: [-1.02, -1.02, -0.18], twist: 0.94, wrist: 1.48, wristL: 1.05, lean: 0.34, crouch: 0.36, bank: -0.16 },
     stanceR: [-0.72, 0.96, -0.12],
     stanceL: [0.38, 0.48, 0.12],
   },
   slashL: {
-    wind: { armR: [-2.12, -0.62, -0.68], armL: [-2.32, -0.82, -0.45], twist: 0.88, wrist: 0.38, lean: 0.1, crouch: 0.3, bank: -0.12 },
-    strike: { armR: [-1.52, 1.18, -0.08], armL: [-1.36, 0.56, -0.24], twist: -0.92, wrist: 1.44, lean: 0.24, crouch: 0.2, bank: 0.16 },
+    wind: { armR: [-2.12, -0.62, -0.68], armL: [-2.32, -0.82, -0.45], twist: 0.88, wrist: 0.38, wristL: 0.42, lean: 0.1, crouch: 0.3, bank: -0.12 },
+    strike: { armR: [-1.52, 1.18, -0.08], armL: [-1.36, 0.56, -0.24], twist: -0.92, wrist: 1.44, wristL: 0.96, lean: 0.24, crouch: 0.2, bank: 0.16 },
     stanceR: [0.34, 0.44, -0.12],
     stanceL: [-0.78, 0.98, 0.12],
   },
   rising: {
-    wind: { armR: [-0.36, 0.85, -0.52], armL: [-0.54, 0.42, -0.78], twist: -0.85, crouch: 0.44, lean: 0.28, wrist: 1.45, bank: 0.12 },
-    strike: { armR: [-2.78, -0.48, -0.1], armL: [-2.52, -0.78, -0.28], twist: 0.78, lean: -0.14, crouch: 0.04, wrist: 0.32, bank: -0.14 },
+    wind: { armR: [-0.36, 0.85, -0.52], armL: [-0.54, 0.42, -0.78], twist: -0.85, crouch: 0.44, lean: 0.28, wrist: 1.45, wristL: 0.92, bank: 0.12 },
+    strike: { armR: [-2.78, -0.48, -0.1], armL: [-2.52, -0.78, -0.28], twist: 0.78, lean: -0.14, crouch: 0.04, wrist: 0.32, wristL: 0.28, bank: -0.14 },
     stanceR: [0.28, 0.4, -0.12],
     stanceL: [-0.74, 0.92, 0.12],
   },
   overhead: {
-    wind: { armR: [-3.08, 0.1, -0.48], armL: [-3.04, -0.1, -0.48], lean: -0.24, crouch: 0.08, wrist: 0.55 },
-    strike: { armR: [-0.9, 0.05, -0.04], armL: [-0.94, -0.05, -0.08], lean: 0.48, crouch: 0.44, wrist: 1.52 },
+    wind: { armR: [-3.08, 0.1, -0.48], armL: [-3.04, -0.1, -0.48], lean: -0.24, crouch: 0.08, wrist: 0.55, wristL: 0.55 },
+    strike: { armR: [-0.9, 0.05, -0.04], armL: [-0.94, -0.05, -0.08], lean: 0.48, crouch: 0.44, wrist: 1.52, wristL: 1.38 },
     stanceR: [-0.82, 1.08, -0.1],
     stanceL: [0.46, 0.52, 0.1],
   },
   thrust: {
-    wind: { armR: [-0.62, 0.38, -1.86], armL: [-0.86, -0.08, -1.78], twist: -0.68, crouch: 0.38, lean: 0.22, wrist: 0.9 },
-    strike: { armR: [-1.58, 0.05, 0], armL: [-1.45, -0.05, -0.12], twist: 0.46, lean: 0.44, crouch: 0.4, wrist: 1.62 },
+    wind: { armR: [-0.62, 0.38, -1.86], armL: [-0.86, -0.08, -1.78], twist: -0.68, crouch: 0.38, lean: 0.22, wrist: 0.9, wristL: 0.75 },
+    strike: { armR: [-1.58, 0.05, 0], armL: [-1.45, -0.05, -0.12], twist: 0.46, lean: 0.44, crouch: 0.4, wrist: 1.62, wristL: 1.2 },
     stanceR: [-0.9, 1.15, -0.12],
     stanceL: [0.55, 0.45, 0.12],
   },
@@ -220,38 +220,38 @@ const ANIM: Record<MoveAnim, { wind: Key; strike: Key; stanceR: [number, number,
     stanceL: [0.4, 0.45, 0.1],
   },
   draw: {
-    wind: { armR: [-0.42, -0.68, -1.58], armL: [-0.36, -0.32, -1.34], twist: -0.98, lean: 0.44, crouch: 0.66, head: 0.16, wrist: 0.88 },
-    strike: { armR: [-1.48, 1.34, 0], armL: [-0.52, 0.72, -0.36], twist: 1.08, lean: 0.46, crouch: 0.34, bank: -0.22, wrist: 1.54 },
+    wind: { armR: [-0.42, -0.68, -1.58], armL: [-0.36, -0.32, -1.34], twist: -0.98, lean: 0.44, crouch: 0.66, head: 0.16, wrist: 0.88, wristL: 0.52 },
+    strike: { armR: [-1.48, 1.34, 0], armL: [-0.52, 0.72, -0.36], twist: 1.08, lean: 0.46, crouch: 0.34, bank: -0.22, wrist: 1.54, wristL: 0.4 },
     stanceR: [-0.94, 1.24, -0.16],
     stanceL: [0.58, 0.54, 0.16],
   },
   crescent: {
-    wind: { armR: [-1.48, 1.28, -0.52], armL: [-1.28, 0.38, -0.95], twist: -0.95, crouch: 0.42, lean: 0.24, bank: 0.14, wrist: 0.45 },
-    strike: { armR: [-1.52, 1.36, -0.05], armL: [-1.44, -0.34, -0.44], twist: 0.58, crouch: 0.24, lean: 0.26, bank: -0.26, wrist: 1.56 },
+    wind: { armR: [-1.48, 1.28, -0.52], armL: [-1.28, 0.38, -0.95], twist: -0.95, crouch: 0.42, lean: 0.24, bank: 0.14, wrist: 0.45, wristL: 0.4 },
+    strike: { armR: [-1.52, 1.36, -0.05], armL: [-1.44, -0.34, -0.44], twist: 0.58, crouch: 0.24, lean: 0.26, bank: -0.26, wrist: 1.56, wristL: 0.95 },
     stanceR: [-0.76, 1.04, -0.18],
     stanceL: [0.42, 0.68, 0.18],
   },
   helmSplitter: {
-    wind: { armR: [-3.12, 0.08, -0.36], armL: [-3.08, -0.08, -0.36], lean: -0.26, crouch: 0.06, wrist: 0.52, head: -0.12 },
-    strike: { armR: [-0.84, 0.04, -0.04], armL: [-0.88, -0.04, -0.06], lean: 0.54, crouch: 0.6, wrist: 1.58, head: 0.14 },
+    wind: { armR: [-3.12, 0.08, -0.36], armL: [-3.08, -0.08, -0.36], lean: -0.26, crouch: 0.06, wrist: 0.52, wristL: 0.52, head: -0.12 },
+    strike: { armR: [-0.84, 0.04, -0.04], armL: [-0.88, -0.04, -0.06], lean: 0.54, crouch: 0.6, wrist: 1.58, wristL: 1.42, head: 0.14 },
     stanceR: [-1.02, 1.36, -0.14],
     stanceL: [0.64, 0.62, 0.14],
   },
   flash: {
-    wind: { armR: [-0.34, -0.82, -1.68], armL: [-0.34, -0.44, -1.46], twist: -1.12, lean: 0.54, crouch: 0.76, head: 0.22, wrist: 0.92 },
-    strike: { armR: [-1.5, 1.52, 0], armL: [-0.38, 0.96, -0.32], twist: 1.18, lean: 0.52, crouch: 0.3, bank: -0.28, wrist: 1.66 },
+    wind: { armR: [-0.34, -0.82, -1.68], armL: [-0.34, -0.44, -1.46], twist: -1.12, lean: 0.54, crouch: 0.76, head: 0.22, wrist: 0.92, wristL: 0.55 },
+    strike: { armR: [-1.5, 1.52, 0], armL: [-0.38, 0.96, -0.32], twist: 1.18, lean: 0.52, crouch: 0.3, bank: -0.28, wrist: 1.66, wristL: 0.4 },
     stanceR: [-1.06, 1.34, -0.18],
     stanceL: [0.68, 0.52, 0.18],
   },
   crossCut: {
-    wind: { armR: [-2.42, 0.88, -0.48], armL: [-2.22, 0.38, -0.68], twist: -0.82, wrist: 0.42, crouch: 0.24 },
-    strike: { armR: [-1.32, 1.02, -0.08], armL: [-1.22, 0.48, -0.25], twist: -0.84, wrist: 1.44, lean: 0.28, crouch: 0.26, bank: 0.14 },
+    wind: { armR: [-2.42, 0.88, -0.48], armL: [-2.22, 0.38, -0.68], twist: -0.82, wrist: 0.42, wristL: 0.36, crouch: 0.24 },
+    strike: { armR: [-1.32, 1.02, -0.08], armL: [-1.22, 0.48, -0.25], twist: -0.84, wrist: 1.44, wristL: 0.98, lean: 0.28, crouch: 0.26, bank: 0.14 },
     stanceR: [-0.74, 0.96, -0.14],
     stanceL: [0.36, 0.56, 0.14],
   },
   cyclone: {
     wind: { armR: [-1.45, 1.15, -0.58], armL: [-1.45, -0.95, -0.58], twist: -0.78, crouch: 0.44, lean: 0.2, bank: 0.16 },
-    strike: { armR: [-1.54, 1.42, -0.08], armL: [-1.54, 1.12, -0.16], twist: 0.42, crouch: 0.22, lean: 0.26, bank: -0.28, wrist: 1.5 },
+    strike: { armR: [-1.54, 1.42, -0.08], armL: [-1.54, 1.12, -0.16], twist: 0.42, crouch: 0.22, lean: 0.26, bank: -0.28, wrist: 1.5, wristL: 1.1 },
     stanceR: [-0.88, 1.32, -0.18],
     stanceL: [0.46, 0.94, 0.18],
   },
@@ -281,25 +281,26 @@ export function gait(base: Pose, legs: number, phase: number, armSwing: [number,
 }
 
 /** Arms held low and loose when walking out of a fight, the blade carried at the side. */
-const CARRY: Key = { armR: [-0.25, 0.14, -0.55], armL: [-0.05, 0.12, -0.3], wrist: 0.9, twist: 0, lean: 0.04 };
+const CARRY: Key = { armR: [-0.25, 0.14, -0.55], armL: [-0.05, 0.12, -0.3], wrist: 0.9, wristL: 0.1, twist: 0, lean: 0.04 };
 
-/** Empty-handed, the sword sheathed on the back: arms hang loose. */
-const CALM: Key = { armR: [-0.05, 0.13, -0.24], armL: [-0.05, 0.13, -0.24], wrist: 0.1, twist: 0, lean: 0.03, gearA: 0 };
-/** The right hand reaching up behind the shoulder for the hilt. */
+/** Empty-handed, weapon stowed on back/hip: arms hang loose. */
+const CALM: Key = { armR: [-0.05, 0.13, -0.24], armL: [-0.05, 0.13, -0.24], wrist: 0.1, wristL: 0.1, twist: 0, lean: 0.03, gearA: 0 };
+/** The right hand reaching up behind the shoulder for katana/bo, or to the waist mount for nunchaku/kusari. */
 const REACH: Key = { armR: [-2.8, 0.3, -1.95], wrist: 0.7, twist: 0.3, head: 0.06 };
+const REACH_HIP: Key = { armR: [0.42, 0.28, -1.25], wrist: -0.35, twist: 0.22, head: 0.05 };
 
 function locomotion(base: Pose, speed: number, phase: number, sprint: boolean, time: number, relaxed: boolean, carry = true) {
-  const run = Math.min(1, speed / 4.5);
+  const run = Math.min(1, speed / 4.2);
   if (relaxed && carry && run > 0.05) base = mixPose(base, CARRY, Math.min(1, run * 1.6) * 0.7);
-  const legs = run * (sprint ? 1 : 0.74);
-  base = gait(base, legs, phase, sprint ? [0, 0] : relaxed ? [0.3, 0.5] : [0.12, 0.25]);
-  base.lean += run * 0.08;
+  const legs = run * (sprint ? 1.05 : 0.92);
+  base = gait(base, legs, phase, sprint ? [0, 0] : relaxed ? [0.56, 0.72] : [0.24, 0.42]);
+  base.lean += run * 0.15;
   if (sprint) {
     // Full sprint: torso pitched forward, both arms pumping, the blade trailing low behind.
     const s = Math.sin(base.phase);
-    base.lean += 0.26;
-    base.armR = [s * 0.85 - 0.15, 0.18, -1.25 - Math.max(0, -s) * 0.4];
-    base.armL = [-s * 0.85 - 0.15, 0.18, -1.25 - Math.max(0, s) * 0.4];
+    base.lean += 0.22;
+    base.armR = [s * 0.92 - 0.18, 0.18, -1.28 - Math.max(0, -s) * 0.42];
+    base.armL = [-s * 0.92 - 0.18, 0.18, -1.28 - Math.max(0, s) * 0.42];
     base.wrist = 1.1;
   }
   // Breathing quickens with effort; standing still the weight drifts between the feet and the eyes wander.
@@ -493,7 +494,7 @@ export function heroPose(p: Player, time: number, sprint: boolean, combat: boole
       }, pulse);
     }
 
-    if (reach > 0) pose = mixPose(pose, REACH, reach);
+    if (reach > 0) pose = mixPose(pose, w === "nunchaku" || w === "kusari" ? REACH_HIP : REACH, reach);
     return { pose, yaw, trail };
   }
 
@@ -622,6 +623,8 @@ export function heroPose(p: Player, time: number, sprint: boolean, combat: boole
         bank: Math.sin(phase * 1.15) * 0.08 * shimmy,
         armR: [-2.85 - Math.max(0, reachWave) * 0.45, 0.18 + Math.abs(reachWave) * 0.15, -0.24 - Math.max(0, -reachWave) * 0.35],
         armL: [-2.85 - Math.max(0, -reachWave) * 0.45, 0.18 + Math.abs(reachWave) * 0.15, -0.24 - Math.max(0, reachWave) * 0.35],
+        wrist: 0.55,
+        wristL: 0.55,
         legOv: 1,
         legR: [-0.9 + legWave, 1.54, -0.08],
         legL: [-0.36 - legWave, 0.84, 0.08],
@@ -637,6 +640,8 @@ export function heroPose(p: Player, time: number, sprint: boolean, combat: boole
         head: -0.32,
         armR: [-2.85, 0.2, -0.25],
         armL: [-2.85, 0.2, -0.25],
+        wrist: 0.55,
+        wristL: 0.55,
         legOv: 1,
         legR: [-0.9, 1.52, -0.08],
         legL: [-0.42, 0.92, 0.08],
@@ -647,6 +652,8 @@ export function heroPose(p: Player, time: number, sprint: boolean, combat: boole
         head: 0.14,
         armR: [-0.88, 0.32, -0.62],
         armL: [-0.88, 0.32, -0.62],
+        wrist: 0.9,
+        wristL: 0.9,
         legOv: 1,
         legR: [-1.25, 1.85, -0.14],
         legL: [-0.86, 1.45, 0.14],

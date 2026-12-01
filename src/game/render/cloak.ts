@@ -24,6 +24,10 @@ export interface CapeSpec {
   seed: number;
   /** Extra outward clearance along -z at mid-back (e.g. over a turtle carapace). */
   archBack?: number;
+  /** Straight-hanging vertical cloak profile that clears shoulders cleanly without bowing outward. */
+  flatBack?: boolean;
+  /** Target back plane z (mesh-local, negative) when flatBack is true. */
+  backZ?: number;
 }
 
 const COLS = 28;
@@ -60,6 +64,8 @@ export class Cape {
   private prevYaw = 0;
   private started = false;
   private speed = 0;
+  private hasArch = false;
+  private isFlat = false;
 
   constructor(spec: CapeSpec, material: THREE.Material) {
     let s = spec.seed * 9301 + 49297;
@@ -77,6 +83,8 @@ export class Cape {
     const angle: number[] = [];
     const tatterY: number[] = [];
     const arch = spec.archBack ?? 0;
+    this.hasArch = arch > 0;
+    this.isFlat = !!spec.flatBack;
     this.segLen = spec.length / ROWS;
 
     for (let i = 0; i <= ROWS; i++) {
@@ -87,17 +95,35 @@ export class Cape {
         (spec.rShoulder - spec.rNeck) * shoulderCurve +
         (spec.rHem - spec.rShoulder) * Math.max(0, (v - 0.22) / 0.78);
       const wrap = spec.wrapNeck + (spec.wrapBody - spec.wrapNeck) * smooth(0.04, 0.28, v);
-      const backBulge = arch * Math.sin(Math.min(1, v / 0.78) * Math.PI);
+      // Rise swiftly past the neck collar so the upper cape clears curved turtle scutes & back mounts.
+      const backBulge = arch * Math.sin(Math.pow(Math.min(1, v / 0.78), 0.68) * Math.PI);
+      const dropCurve = smooth(0, 0.12, v);
+      const backZ = spec.backZ ?? -0.34;
       for (let j = 0; j <= COLS; j++) {
         const u = j / COLS;
         const th = Math.PI - wrap / 2 + u * wrap;
         const backness = Math.max(0, -Math.cos(th));
+        const edgeFrac = Math.abs(u - 0.5) * 2;
         // Natural vertical drapery pleats deepening softly toward the hem.
-        const fold = 1 + (Math.sin(u * Math.PI * 12) * 0.03 + Math.cos(u * Math.PI * 6) * 0.015) * smooth(0.1, 1, v);
+        const foldAmp = this.isFlat ? 0.012 : 0.03;
+        const fold = this.isFlat
+          ? Math.sin(u * Math.PI * 10) * foldAmp * smooth(0.08, 0.9, v)
+          : 1 + (Math.sin(u * Math.PI * 12) * 0.03 + Math.cos(u * Math.PI * 6) * 0.015) * smooth(0.1, 1, v);
         const tat = i === ROWS ? ragged[j] : i === ROWS - 1 ? ragged[j] * 0.45 : 0;
         const y = -v * spec.length + tat;
-        const px = Math.sin(th) * r * spec.sx * fold;
-        const pz = Math.cos(th) * r * fold - backBulge * backness;
+        let px: number;
+        let pz: number;
+        if (this.isFlat) {
+          const collarX = Math.sin(th) * spec.rNeck * spec.sx;
+          const flatX = (0.5 - u) * 2 * r * spec.sx;
+          px = collarX + (flatX - collarX) * dropCurve;
+          const collarZ = Math.cos(th) * spec.rNeck * 0.85;
+          const flatZ = backZ + Math.pow(edgeFrac, 2.2) * 0.25 + fold;
+          pz = collarZ + (flatZ - collarZ) * dropCurve;
+        } else {
+          px = Math.sin(th) * r * spec.sx * fold;
+          pz = Math.cos(th) * r * fold - backBulge * backness;
+        }
         pos.push(px, y, pz);
         uv.push(u * 3, 1 - v);
         vFrac.push(v);
@@ -158,9 +184,10 @@ export class Cape {
     const targetSpeed = Math.hypot(fwd, lat) + Math.abs(vy) * 0.45;
     this.speed += (targetSpeed - this.speed) * (1 - Math.exp(-dt * 10));
 
-    // Downward velocity creates upward airflow; backward torso tilt (slide/getup) offsets local drag so cloth trails backward in world space.
+    // Downward velocity creates upward airflow; torso tilt offsets local drag so cloth falls vertically under gravity when standing.
     const upDraft = clamp(-vy * 0.082, -0.18, 0.9);
     const leanComp = bodyPitch < -0.25 ? clamp(-bodyPitch - 0.12, 0, 1.35) : 0;
+    const plumbLean = this.isFlat && bodyPitch > 0 ? clamp(bodyPitch * 0.72, 0, 0.24) : 0;
     const maxDrag = 1.34 + leanComp;
 
     // Two substeps keep the coupled chain crisp and responsive at any frame rate.
@@ -171,15 +198,20 @@ export class Cape {
     for (let step = 0; step < steps; step++) {
       for (let i = 1; i <= ROWS; i++) {
         const v = i / ROWS;
-        const gust = Math.sin(t * 2.4 - v * 2.6) * 0.035 + Math.cos(t * 4.1 - v * 3.8) * 0.02;
+        const gustBase = this.isFlat ? 0.018 : 0.095;
+        const gustAmpA = this.isFlat ? 0.032 : 0.085;
+        const gustAmpB = this.isFlat ? 0.018 : 0.045;
+        const gust = gustBase + Math.sin(t * 2.1 - v * 2.4) * gustAmpA + Math.cos(t * 3.5 - v * 3.7) * gustAmpB;
+        const sideGust = Math.sin(t * 1.55 - v * 2.2) * (this.isFlat ? 0.036 : 0.08) + Math.cos(t * 2.8 - v * 3.1) * (this.isFlat ? 0.018 : 0.04);
+        const plumb = plumbLean * smooth(0.16, 0.55, v);
         const worldDrag = clamp(
-          fwd * (0.145 + v * 0.065) + Math.max(0, upDraft) * (0.35 + v * 0.62) + gust * (0.35 + v * 0.8),
-          -0.18,
-          1.32,
+          fwd * (0.15 + v * 0.07) + Math.max(0, upDraft) * (0.35 + v * 0.62) + gust * (0.45 + v * 0.85) - plumb,
+          -0.28,
+          1.34,
         );
-        const dragTarget = clamp(worldDrag + leanComp * (0.65 + v * 0.3), -0.18, maxDrag);
-        const sideTarget = clamp(lat * (0.12 + v * 0.06) - turn * (0.08 + v * 0.18), -0.92, 0.92);
-        const liftTarget = clamp(this.speed * 0.036 + Math.max(0, upDraft) * 0.24 + Math.abs(turn) * 0.026, 0, 0.46);
+        const dragTarget = clamp(worldDrag + leanComp * (0.65 + v * 0.3), -0.28, maxDrag);
+        const sideTarget = clamp(lat * (0.12 + v * 0.06) - turn * (0.08 + v * 0.18) + sideGust * (0.4 + v * 0.75), -0.92, 0.92);
+        const liftTarget = clamp((this.isFlat ? 0.006 : 0.03) + this.speed * 0.036 + Math.max(0, upDraft) * 0.24 + Math.abs(turn) * 0.026, 0, 0.48);
 
         // Coupled follow-through: each row tracks the row above it plus gravity return, giving fluid S-waves.
         const prevD = this.rowDrag[i - 1];
@@ -194,7 +226,8 @@ export class Cape {
         const aL = (prevL - this.rowLift[i]) * 44 + (liftTarget - this.rowLift[i]) * 24 - this.rowLiftV[i] * 6.8;
 
         this.rowDragV[i] += aD * h;
-        this.rowDrag[i] = clamp(this.rowDrag[i] + this.rowDragV[i] * h, v < 0.55 ? -0.05 : -0.22, maxDrag);
+        const minDrag = this.isFlat ? (v < 0.2 ? -0.04 : -0.28) : this.hasArch ? (v < 0.72 ? 0.02 : -0.1) : v < 0.55 ? -0.05 : -0.22;
+        this.rowDrag[i] = clamp(this.rowDrag[i] + this.rowDragV[i] * h, minDrag, maxDrag);
 
         this.rowSideV[i] += aS * h;
         this.rowSide[i] = clamp(this.rowSide[i] + this.rowSideV[i] * h, -0.95, 0.95);
@@ -236,7 +269,7 @@ export class Cape {
     const p = this.geo.attributes.position as THREE.BufferAttribute;
     const arr = p.array as Float32Array;
     const speedK = Math.min(1, this.speed / 5.5);
-    const windAmp = 0.015 + speedK * 0.044;
+    const windAmp = (this.isFlat ? 0.014 : 0.032) + speedK * 0.052;
 
     for (let n = 0; n < this.rowIdx.length; n++) {
       const i = this.rowIdx[n];

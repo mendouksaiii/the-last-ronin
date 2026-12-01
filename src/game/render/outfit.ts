@@ -88,237 +88,346 @@ interface Body {
   b: number;
 }
 
+export type HeroWeaponMountKey = "katana" | "bo" | "nunchaku" | "kusari";
+
+export interface HeroWeaponMount {
+  dock: THREE.Group;
+  prop: THREE.Group;
+}
+
+export interface RoninKitResult {
+  extra: THREE.MeshStandardMaterial[];
+  loin: { F: THREE.Group; L: THREE.Group; R: THREE.Group; B: THREE.Group };
+  mounts: Record<HeroWeaponMountKey, HeroWeaponMount>;
+}
+
 /**
  * Ren's landing-page warrior kit: crossed leather chest & shoulder harness with brass buckles,
- * dark cloth waist sash with buckled belt and tattered loincloth, crimson bicep bands,
+ * dark cloth waist sash with buckled belt and articulated tattered loincloth, crimson bicep bands,
  * weathered tan cloth forearm/hand/thigh/shin wrappings, dark elbow & knee pads,
- * and brotherhood weapons strapped across the carapace.
+ * and brotherhood weapons strapped cleanly across the carapace and hips.
  */
-export function roninKit({ torso, armR, armL, legR, legL, b }: Body, accentColor: number, equipped: Gear = "katana", cloakColor?: number) {
+export function roninKit({ torso, armR, armL, legR, legL, b }: Body, accentColor: number, equipped: Gear = "katana", cloakColor?: number): RoninKitResult {
   const M = mats();
-  const padMat = new THREE.MeshPhysicalMaterial({ color: 0x222428, roughness: 0.52, metalness: 0.18, clearcoat: 0.12 });
-  const wrapCloth = clothMat(0x948a79);
-  const darkWrap = clothMat(0x1e1c1e);
+  const padMat = new THREE.MeshPhysicalMaterial({ color: 0x1c1e23, roughness: 0.46, metalness: 0.28, clearcoat: 0.2 });
+  const wrapCloth = clothMat(0x7c7362);
+  wrapCloth.normalScale.set(0.9, 0.9);
+  const darkWrap = clothMat(0x18171a);
   const bandCloth = clothMat(accentColor);
-  const leather = leatherMat(0x281e18);
-  const brass = new THREE.MeshStandardMaterial({ color: 0x9c7c48, metalness: 0.84, roughness: 0.36 });
-  const chainIron = new THREE.MeshStandardMaterial({ color: 0x3b3e44, metalness: 0.88, roughness: 0.42 });
+  const leather = leatherMat(0x211813);
+  const brass = new THREE.MeshStandardMaterial({ color: 0x9c7b43, metalness: 0.85, roughness: 0.36 });
+  const chainIron = new THREE.MeshStandardMaterial({ color: 0x363a42, metalness: 0.9, roughness: 0.36 });
   const extra: THREE.MeshStandardMaterial[] = [padMat, wrapCloth, darkWrap, bandCloth, leather, brass, chainIron];
 
   if (cloakColor !== undefined) {
-    // Draped shoulder collar bridging the hood and flowing cape while leaving the chest X-harness exposed.
+    // Folded charcoal Ronin cowl-collar draped over the top shell rim & traps into the cloak.
     const collarMat = clothMat(cloakColor);
-    const collar = part(geo(`roninCollar:${b.toFixed(2)}`, () => new THREE.TorusGeometry(0.145, 0.048, 12, 28, Math.PI * 1.45)), collarMat);
-    collar.rotation.set(Math.PI / 2 + 0.08, 0, Math.PI * 0.775);
-    collar.scale.set(1.16 * b, 1.24, 0.88);
-    collar.position.set(0, 0.67, -0.02);
-    torso.add(collar);
+    const collar = part(geo(`roninCollar:${b.toFixed(2)}`, () => new THREE.TorusGeometry(0.165, 0.056, 12, 28, Math.PI * 1.48)), collarMat);
+    collar.rotation.set(Math.PI / 2 + 0.1, 0, Math.PI * 0.76);
+    collar.scale.set(1.22 * b, 1.32, 0.94);
+    collar.position.set(0, 0.72, -0.045);
+    const collarFold = part(geo(`roninCollarFold:${b.toFixed(2)}`, () => new THREE.TorusGeometry(0.158, 0.04, 10, 24, Math.PI * 1.24)), collarMat);
+    collarFold.rotation.set(Math.PI / 2 + 0.22, 0, Math.PI * 0.88);
+    collarFold.scale.set(1.18 * b, 1.26, 0.88);
+    collarFold.position.set(0, 0.695, -0.075);
+    torso.add(collar, collarFold);
     extra.push(collarMat);
   }
 
-  // 1. Crossed Leather Chest & Shoulder Harness with Brass Buckles.
+  // 1. Crossed Oiled-Leather Chest & Shoulder Harness with Weathered Brass Buckles & Rivets.
   for (const side of [-1, 1]) {
-    const chestStrap = part(rbox(0.048, 0.56, 0.018, 0.006), leather);
-    chestStrap.position.set(0, 0.34, 0.172);
+    const chestStrap = part(rbox(0.052, 0.58, 0.02, 0.006), leather);
+    chestStrap.position.set(0, 0.34, 0.176);
     chestStrap.rotation.z = side * 0.56;
-    const shoulderArch = part(rbox(0.052, 0.16, 0.14, 0.012), leather);
-    shoulderArch.position.set(side * 0.128 * b, 0.555, 0.02);
+    const shoulderArch = part(rbox(0.056, 0.17, 0.15, 0.012), leather);
+    shoulderArch.position.set(side * 0.132 * b, 0.555, 0.02);
     shoulderArch.rotation.set(0.32, 0, -side * 0.2);
-    const chestBuckle = part(rbox(0.06, 0.044, 0.024, 0.006), brass);
-    chestBuckle.position.set(side * 0.072 * b, 0.435, 0.18);
+    const chestBuckle = part(rbox(0.064, 0.048, 0.026, 0.006), brass);
+    chestBuckle.position.set(side * 0.074 * b, 0.435, 0.184);
     chestBuckle.rotation.z = -side * 0.48;
-    const flankStrap = part(rbox(0.05, 0.04, 0.28, 0.008), leather);
-    flankStrap.position.set(side * 0.215 * b, 0.22, -0.02);
-    torso.add(chestStrap, shoulderArch, chestBuckle, flankStrap);
+    const rivet = part(cyl(0.011, 0.011, 0.016, 10), brass);
+    rivet.rotation.x = Math.PI / 2;
+    rivet.position.set(side * 0.115 * b, 0.52, 0.11);
+    const flankStrap = part(rbox(0.052, 0.044, 0.29, 0.008), leather);
+    flankStrap.position.set(side * 0.222 * b, 0.22, -0.02);
+    torso.add(chestStrap, shoulderArch, chestBuckle, rivet, flankStrap);
   }
   // Back shell harness cross-strap & lower shell cinch.
-  const backStrap = part(rbox(0.38 * b, 0.046, 0.036, 0.01), leather);
-  backStrap.position.set(0, 0.24, -0.31);
-  const backDiag = part(rbox(0.048, 0.62, 0.024, 0.008), leather);
-  backDiag.position.set(0, 0.36, -0.335);
+  const backStrap = part(rbox(0.4 * b, 0.048, 0.038, 0.01), leather);
+  backStrap.position.set(0, 0.24, -0.325);
+  const backDiag = part(rbox(0.052, 0.64, 0.026, 0.008), leather);
+  backDiag.position.set(0, 0.36, -0.35);
   backDiag.rotation.z = 0.52;
   torso.add(backStrap, backDiag);
 
-  // 2. Layered Dark Waist Sash, Off-Center Buckled Leather Belt & Tattered Loincloth.
-  const sash = part(cyl(0.184 * b, 0.198 * b, 0.12, 28), darkWrap);
+  // 2. Layered Charcoal Waist Sash, Buckled Leather Belt & Shredded Ragged Loincloth.
+  const sash = part(cyl(0.188 * b, 0.204 * b, 0.13, 28), darkWrap);
   sash.scale.z = 0.88;
   sash.position.y = 0.078;
-  const sashKnot = part(sphere(0.052), darkWrap);
-  sashKnot.scale.set(1.25, 0.85, 0.85);
-  sashKnot.position.set(-0.015, 0.07, 0.168 * b);
-  const waistBelt = part(cyl(0.19 * b, 0.194 * b, 0.052, 28), leather);
+  const sashKnot = part(sphere(0.055), darkWrap);
+  sashKnot.scale.set(1.28, 0.88, 0.88);
+  sashKnot.position.set(-0.018, 0.07, 0.172 * b);
+  const waistBelt = part(cyl(0.194 * b, 0.198 * b, 0.054, 28), leather);
   waistBelt.scale.z = 0.9;
   waistBelt.position.y = 0.072;
-  const beltBuckle = part(rbox(0.068, 0.058, 0.026, 0.008), brass);
-  beltBuckle.position.set(0.055 * b, 0.074, 0.174 * b);
+  const beltBuckle = part(rbox(0.072, 0.062, 0.028, 0.008), brass);
+  beltBuckle.position.set(0.058 * b, 0.074, 0.178 * b);
   beltBuckle.rotation.y = 0.28;
   torso.add(sash, sashKnot, waistBelt, beltBuckle);
 
-  // Tattered hanging front & back loincloth strips (angled clear of running/crouching thighs).
-  const strips: [number, number, number, number, number][] = [
-    [0, 0.155 * b, 0.085, 0.26, -0.15],
-    [-0.048 * b, 0.148 * b, 0.055, 0.22, -0.16],
-    [0.048 * b, 0.148 * b, 0.058, 0.24, -0.16],
-    [0, -0.155 * b, 0.095, 0.25, 0.16],
-    [-0.052 * b, -0.148 * b, 0.055, 0.21, 0.17],
-    [0.052 * b, -0.148 * b, 0.055, 0.21, 0.17],
-  ];
-  for (let i = 0; i < strips.length; i++) {
-    const [sx, sz, w, h, tilt] = strips[i];
+  // Articulated front, side-front & back ragged loincloth strips with forked tattered tips.
+  const makeStrip = (w: number, h: number, zRoll = 0) => {
+    const grp = new THREE.Group();
     const flap = part(rbox(w, h, 0.014, 0.004), darkWrap);
-    flap.position.set(sx, 0.05 - h * 0.5, sz);
-    flap.rotation.x = tilt;
-    flap.rotation.z = (i % 2 ? 1 : -1) * 0.06;
-    const tip = part(rbox(w * 0.55, 0.065, 0.012, 0.003), darkWrap);
-    tip.position.set(sx * 1.05, 0.04 - h - 0.02, sz + (sz > 0 ? 0.032 : -0.032));
-    tip.rotation.x = tilt * 1.15;
-    torso.add(flap, tip);
+    flap.position.set(0, -h * 0.5, 0);
+    flap.rotation.z = zRoll;
+    const tipA = part(rbox(w * 0.42, 0.085, 0.012, 0.003), darkWrap);
+    tipA.position.set(zRoll * 0.15 - w * 0.2, -h - 0.032, 0.004);
+    tipA.rotation.z = zRoll * 1.4 - 0.14;
+    const tipB = part(rbox(w * 0.36, 0.065, 0.012, 0.003), darkWrap);
+    tipB.position.set(zRoll * 0.15 + w * 0.22, -h - 0.02, 0.004);
+    tipB.rotation.z = zRoll * 1.4 + 0.18;
+    grp.add(flap, tipA, tipB);
+    return grp;
+  };
+  const loinF = makeStrip(0.09, 0.26, -0.05);
+  loinF.position.set(0, 0.06, 0.16 * b);
+  const loinL = makeStrip(0.062, 0.24, 0.08);
+  loinL.position.set(0.052 * b, 0.06, 0.15 * b);
+  const loinR = makeStrip(0.06, 0.22, -0.08);
+  loinR.position.set(-0.052 * b, 0.06, 0.15 * b);
+  const loinB = new THREE.Group();
+  loinB.position.set(0, 0.06, -0.16 * b);
+  for (const [bx, bw, bh, bz] of [
+    [0, 0.1, 0.25, 0],
+    [-0.056 * b, 0.06, 0.21, 0.008],
+    [0.056 * b, 0.06, 0.21, 0.008],
+  ] as const) {
+    const strip = makeStrip(bw, bh, bx > 0 ? 0.06 : bx < 0 ? -0.06 : 0.03);
+    strip.position.set(bx, 0, bz);
+    loinB.add(strip);
   }
+  torso.add(loinF, loinL, loinR, loinB);
+  const loin = { F: loinF, L: loinL, R: loinR, B: loinB };
 
-  // 3. Arms: Crimson Bicep Bands, Dark Elbow Pads, Layered Forearm & Hand Wraps.
+  // 3. Arms: Crimson Bicep Bands, Dark Slate Elbow Pads, Layered Bandage Forearm & Knuckle Wraps.
   for (const [arm, side] of [[armR, -1], [armL, 1]] as const) {
-    // Tight crimson cloth band around upper arm (shoulders/delts stay bare muscular turtle skin).
-    const bicepBand = part(cyl(0.071 * b, 0.067 * b, 0.068, 18), bandCloth);
-    bicepBand.position.y = -0.13;
-    const bicepFold = part(geo(`bfold:${b.toFixed(2)}`, () => new THREE.TorusGeometry(0.069 * b, 0.011, 8, 20)), bandCloth);
+    // Tight crimson cloth band around muscular upper arm (scarred shoulders/delts stay exposed).
+    const bicepBand = part(cyl(0.078 * b, 0.074 * b, 0.074, 18), bandCloth);
+    bicepBand.position.y = -0.132;
+    const bicepFold = part(geo(`bfold:${b.toFixed(2)}`, () => new THREE.TorusGeometry(0.076 * b, 0.012, 8, 20)), bandCloth);
     bicepFold.rotation.x = Math.PI / 2;
     bicepFold.position.y = -0.11;
-    arm.upper.add(bicepBand, bicepFold);
+    const bandTail = part(rbox(0.022, 0.065, 0.008, 0.002), bandCloth);
+    bandTail.position.set(side * 0.074 * b, -0.175, -0.018);
+    bandTail.rotation.z = side * 0.18;
+    arm.upper.add(bicepBand, bicepFold, bandTail);
 
-    // Dark contoured elbow pad on back of joint.
-    const elbowPad = part(sphere(0.056 * b), padMat);
-    elbowPad.scale.set(0.95, 1.05, 0.65);
-    elbowPad.position.set(0, -0.01, -0.042 * b);
+    // Dark contoured elbow pad on back of joint + strap.
+    const elbowPad = part(sphere(0.062 * b), padMat);
+    elbowPad.scale.set(0.98, 1.08, 0.68);
+    elbowPad.position.set(0, -0.01, -0.045 * b);
     arm.lower.add(elbowPad);
 
-    // Layered weathered cloth forearm wraps from mid-forearm down to the wrist.
-    const forearmWrap = part(cyl(0.057 * b, 0.047 * b, 0.16, 18), wrapCloth);
-    forearmWrap.position.y = -0.19;
-    arm.lower.add(forearmWrap);
-    for (let r = 0; r < 3; r++) {
+    // Layered weathered bandage forearm wraps from mid-forearm down to wrist with spiral folds.
+    const forearmWrap = part(cyl(0.064 * b, 0.052 * b, 0.165, 18), wrapCloth);
+    forearmWrap.position.y = -0.188;
+    const wrapTab = part(rbox(0.02, 0.068, 0.008, 0.002), wrapCloth);
+    wrapTab.position.set(side * 0.056 * b, -0.135, -0.018);
+    wrapTab.rotation.z = side * 0.24;
+    arm.lower.add(forearmWrap, wrapTab);
+    for (let r = 0; r < 4; r++) {
       const ring = part(
-        geo(`awrap:${b.toFixed(2)}:${r}`, () => new THREE.TorusGeometry((0.054 - r * 0.0035) * b, 0.009, 7, 18)),
+        geo(`awrap:${b.toFixed(2)}:${r}`, () => new THREE.TorusGeometry((0.06 - r * 0.0032) * b, 0.0095, 7, 18)),
         wrapCloth,
       );
-      ring.rotation.x = Math.PI / 2 + (r % 2 ? 0.08 : -0.08);
-      ring.position.y = -0.135 - r * 0.05;
+      ring.rotation.x = Math.PI / 2 + (r % 2 ? 0.11 : -0.11);
+      ring.position.y = -0.12 - r * 0.042;
       arm.lower.add(ring);
     }
 
-    // Wrist/knuckle cloth wrap over palm leaving muscular turtle fingers bare.
-    const wristCuff = part(cyl(0.047 * b, 0.046 * b, 0.05, 16), wrapCloth);
-    wristCuff.position.y = 0.01;
-    const palmWrap = part(rbox(0.072 * b, 0.072, 0.038, 0.014), wrapCloth);
+    // Wrist/knuckle bandage wrap over palm leaving muscular turtle fingers & thumb bare.
+    const wristCuff = part(cyl(0.051 * b, 0.05 * b, 0.055, 16), wrapCloth);
+    wristCuff.position.y = 0.012;
+    const palmWrap = part(rbox(0.08 * b, 0.074, 0.042, 0.015), wrapCloth);
     palmWrap.position.set(side * 0.002, -0.04, 0.002);
     arm.end.add(wristCuff, palmWrap);
   }
 
-  // 4. Legs: Thigh Wraps, Dark Rounded Knee Pads & Shin/Ankle Cloth Wraps.
+  // 4. Legs: Thigh Wraps, Dark Iron Knee Pads, Shin/Ankle/Instep Cloth Wraps.
   for (const [leg, side] of [[legR, -1], [legL, 1]] as const) {
-    const thighWrap = part(cyl(0.092 * b, 0.086 * b, 0.135, 18), wrapCloth);
+    const thighWrap = part(cyl(0.1 * b, 0.094 * b, 0.14, 18), wrapCloth);
     thighWrap.position.y = -0.22;
-    const thighStrap = part(cyl(0.094 * b, 0.094 * b, 0.024, 18), leather);
+    const thighStrap = part(cyl(0.102 * b, 0.102 * b, 0.026, 18), leather);
     thighStrap.position.y = -0.175;
     leg.upper.add(thighWrap, thighStrap);
     if (side === -1) {
-      const pouch = part(rbox(0.042, 0.095, 0.068, 0.012), leather);
-      pouch.position.set(-0.086 * b, -0.22, 0);
+      const pouch = part(rbox(0.046, 0.1, 0.072, 0.012), leather);
+      pouch.position.set(-0.094 * b, -0.22, 0);
       leg.upper.add(pouch);
     }
 
-    // Dark rounded knee pad with strap behind knee.
-    const kneePad = part(sphere(0.074 * b), padMat);
-    kneePad.scale.set(1.02, 1.08, 0.68);
-    kneePad.position.set(0, -0.02, 0.048);
-    const kneeStrap = part(cyl(0.072 * b, 0.07 * b, 0.036, 18), leather);
+    // Dark contoured knee pad with dual leather backing straps.
+    const kneePad = part(sphere(0.08 * b), padMat);
+    kneePad.scale.set(1.04, 1.12, 0.72);
+    kneePad.position.set(0, -0.02, 0.052);
+    const kneeStrap = part(cyl(0.078 * b, 0.076 * b, 0.04, 18), leather);
     kneeStrap.position.y = -0.025;
     leg.lower.add(kneePad, kneeStrap);
 
-    // Layered weathered cloth wraps on lower shin & ankle.
-    const shinWrap = part(cyl(0.066 * b, 0.055 * b, 0.22, 18), wrapCloth);
-    shinWrap.position.y = -0.34;
-    leg.lower.add(shinWrap);
-    for (let r = 0; r < 3; r++) {
+    // Layered dirty cloth wraps on lower shin, ankle & top instep of the clawed foot.
+    const shinWrap = part(cyl(0.072 * b, 0.06 * b, 0.23, 18), wrapCloth);
+    shinWrap.position.y = -0.338;
+    const shinTab = part(rbox(0.022, 0.075, 0.009, 0.002), wrapCloth);
+    shinTab.position.set(side * 0.068 * b, -0.245, -0.02);
+    shinTab.rotation.z = side * 0.22;
+    leg.lower.add(shinWrap, shinTab);
+    for (let r = 0; r < 4; r++) {
       const ring = part(
-        geo(`lwrap:${b.toFixed(2)}:${r}`, () => new THREE.TorusGeometry((0.064 - r * 0.0035) * b, 0.01, 7, 18)),
+        geo(`lwrap:${b.toFixed(2)}:${r}`, () => new THREE.TorusGeometry((0.069 - r * 0.0032) * b, 0.0105, 7, 18)),
         wrapCloth,
       );
-      ring.rotation.x = Math.PI / 2 + (r % 2 ? -0.07 : 0.07);
-      ring.position.y = -0.255 - r * 0.068;
+      ring.rotation.x = Math.PI / 2 + (r % 2 ? -0.09 : 0.09);
+      ring.position.y = -0.238 - r * 0.056;
       leg.lower.add(ring);
     }
-    const ankleWrap = part(cyl(0.056 * b, 0.058 * b, 0.075, 16), wrapCloth);
+    const ankleWrap = part(cyl(0.06 * b, 0.064 * b, 0.08, 16), wrapCloth);
     ankleWrap.position.set(0, 0.012, 0.004);
-    leg.end.add(ankleWrap);
+    const instepWrap = part(rbox(0.106 * b, 0.044, 0.11, 0.02), wrapCloth);
+    instepWrap.position.set(0, -0.022, 0.036);
+    instepWrap.rotation.x = 0.18;
+    leg.end.add(ankleWrap, instepWrap);
   }
 
-  // 5. Carried Brotherhood Weapons & Heavy Iron Chain on the Carapace.
-  // Heavy iron chain draped over the top ridge & left shoulder of the carapace.
-  const linkGeo = geo("roninChainLink", () => new THREE.TorusGeometry(0.023, 0.0075, 6, 12));
-  const linkCount = 13;
+  // 5. Carried Brotherhood Weapons & Heavy Forged Iron Chain on Carapace & Hips.
+  // Heavy forged gunmetal chain draped boldly across the upper carapace shoulder & down to the waist.
+  const linkGeo = geo("roninChainLink2", () => new THREE.TorusGeometry(0.027, 0.009, 7, 14));
+  const linkCount = 14;
   for (let i = 0; i < linkCount; i++) {
     const t = i / (linkCount - 1);
     const link = part(linkGeo, chainIron);
-    const lx = (-0.06 + t * 0.34) * b;
-    const ly = 0.68 - Math.pow(t, 1.35) * 0.62;
-    const lz = -0.25 - Math.sin(t * Math.PI) * 0.14;
+    const lx = (-0.07 + t * 0.36) * b;
+    const ly = 0.695 - Math.pow(t, 1.32) * 0.63;
+    const lz = -0.265 - Math.sin(t * Math.PI) * 0.145;
     link.position.set(lx, ly, lz);
     link.rotation.set(0.5 + t * 0.8, i % 2 ? 0.35 : 1.45, -0.35);
     torso.add(link);
   }
-
-  // Long oak Bo Staff strapped vertically/diagonally behind the left side of the shell (unless equipped).
-  if (equipped !== "bo") {
-    const boGrp = new THREE.Group();
-    boGrp.position.set(0.18 * b, 0.46, -0.32);
-    boGrp.rotation.set(-0.04, 0, 0.11);
-    const staff = part(cyl(0.021, 0.021, 1.64, 12), M.wood);
-    const topCap = part(cyl(0.024, 0.024, 0.08, 12), M.iron);
-    topCap.position.y = 0.8;
-    const botCap = part(cyl(0.024, 0.024, 0.08, 12), M.iron);
-    botCap.position.y = -0.8;
-    const grip = part(cyl(0.023, 0.023, 0.24, 12), darkWrap);
-    boGrp.add(staff, topCap, botCap, grip);
-    torso.add(boGrp);
+  // Hanging hip chain swag near left-rear waist.
+  for (let i = 0; i < 4; i++) {
+    const hipLink = part(linkGeo, chainIron);
+    hipLink.scale.setScalar(0.82);
+    hipLink.position.set((0.23 - i * 0.018) * b, 0.08 - i * 0.036, -0.15 - i * 0.01);
+    hipLink.rotation.set(0.3, i % 2 ? 0.2 : 1.4, 0.25);
+    torso.add(hipLink);
   }
 
-  // Hanging Nunchaku off the left-rear waist/shell harness (unless equipped).
-  if (equipped !== "nunchaku") {
-    const nunGrp = new THREE.Group();
-    nunGrp.position.set(0.24 * b, 0.14, -0.21);
-    nunGrp.rotation.set(0.1, 0.15, -0.06);
-    const stickA = part(cyl(0.017, 0.019, 0.28, 10), M.wood);
-    stickA.position.set(-0.028, -0.18, 0);
-    stickA.rotation.z = -0.08;
-    const stickB = part(cyl(0.017, 0.019, 0.28, 10), M.wood);
-    stickB.position.set(0.028, -0.22, -0.015);
-    stickB.rotation.z = 0.07;
-    const ring = part(geo("nunChain", () => new THREE.TorusGeometry(0.025, 0.005, 6, 12)), chainIron);
-    ring.position.set(0, -0.03, 0);
-    nunGrp.add(ring, stickA, stickB);
-    torso.add(nunGrp);
-  }
+  // A. Katana Scabbard + Live Dock (top-right shoulder -> bottom-left hip).
+  const katanaMount = new THREE.Group();
+  const dir = new THREE.Vector3(0.45, -0.85, -0.25).normalize();
+  katanaMount.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+  katanaMount.position.set(-0.16 * b, 0.63, -0.37).addScaledVector(dir, -0.15);
+  const lacquer = new THREE.MeshPhysicalMaterial({ color: 0x120a0a, roughness: 0.25, clearcoat: 1 });
+  extra.push(lacquer);
+  const scabbard = part(rbox(0.036, 0.055, 0.84, 0.014), lacquer);
+  scabbard.position.z = 0.57;
+  const throat = part(cyl(0.032, 0.032, 0.04, 14), M.steelWrap);
+  throat.rotation.x = Math.PI / 2;
+  throat.position.z = 0.17;
+  const chape = part(cyl(0.03, 0.022, 0.05, 14), M.steelWrap);
+  chape.rotation.x = Math.PI / 2;
+  chape.position.z = 0.99;
+  katanaMount.add(scabbard, throat, chape);
+  const katanaProp = new THREE.Group();
+  const tsuba = part(cyl(0.044, 0.044, 0.012, 16), M.steelWrap);
+  tsuba.rotation.x = Math.PI / 2;
+  tsuba.position.z = 0.14;
+  const kGrip = part(rbox(0.03, 0.034, 0.25, 0.01), darkWrap);
+  kGrip.position.z = 0.01;
+  katanaProp.add(tsuba, kGrip);
+  katanaProp.visible = equipped !== "katana";
+  const katanaDock = new THREE.Group();
+  katanaMount.add(katanaProp, katanaDock);
+  torso.add(katanaMount);
 
-  // Stowed Katana Scabbard + Hilt on the back when wielding another weapon (live sheath handles "katana").
-  if (equipped !== "katana") {
-    const stowed = new THREE.Group();
-    const dir = new THREE.Vector3(0.45, -0.85, -0.25).normalize();
-    stowed.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
-    stowed.position.set(-0.15 * b, 0.62, -0.34).addScaledVector(dir, -0.15);
-    const lacquer = new THREE.MeshPhysicalMaterial({ color: 0x120a0a, roughness: 0.25, clearcoat: 1 });
-    const scabbard = part(rbox(0.036, 0.054, 0.82, 0.014), lacquer);
-    scabbard.position.z = 0.56;
-    const tsuba = part(cyl(0.044, 0.044, 0.012, 16), M.steelWrap);
-    tsuba.rotation.x = Math.PI / 2;
-    tsuba.position.z = 0.14;
-    const grip = part(rbox(0.03, 0.034, 0.25, 0.01), darkWrap);
-    grip.position.z = 0.01;
-    stowed.add(scabbard, tsuba, grip);
-    torso.add(stowed);
-    extra.push(lacquer);
-  }
+  // B. Long oak Bo Staff mount angled cleanly behind left shoulder -> right hip (forms an X with katana).
+  const boMount = new THREE.Group();
+  boMount.position.set(0.15 * b, 0.35, -0.38);
+  boMount.rotation.set(-0.04, 0, -0.26);
+  const boLoop = part(rbox(0.068, 0.055, 0.068, 0.012), leather);
+  boMount.add(boLoop);
+  const boProp = new THREE.Group();
+  const staff = part(cyl(0.021, 0.021, 1.62, 12), M.wood);
+  const topCap = part(cyl(0.024, 0.024, 0.08, 12), M.iron);
+  topCap.position.y = 0.79;
+  const botCap = part(cyl(0.024, 0.024, 0.08, 12), M.iron);
+  botCap.position.y = -0.79;
+  const boGrip = part(cyl(0.023, 0.023, 0.24, 12), darkWrap);
+  boProp.add(staff, topCap, botCap, boGrip);
+  boProp.visible = equipped !== "bo";
+  const boDock = new THREE.Group();
+  boDock.rotation.z = Math.PI / 2;
+  boDock.position.y = 0.26;
+  boDock.scale.setScalar(0.88);
+  boMount.add(boProp, boDock);
+  torso.add(boMount);
 
-  return extra;
+  // C. Hanging Nunchaku off the left-rear waist harness (visible outside cloak edge).
+  const nunMount = new THREE.Group();
+  nunMount.position.set(0.24 * b, 0.11, -0.13);
+  nunMount.rotation.set(0.08, 0.28, -0.06);
+  const nunRing = part(geo("nunChain", () => new THREE.TorusGeometry(0.025, 0.005, 6, 12)), chainIron);
+  nunRing.position.set(0, -0.02, 0);
+  nunMount.add(nunRing);
+  const nunProp = new THREE.Group();
+  const stickA = part(cyl(0.017, 0.019, 0.28, 10), M.wood);
+  stickA.position.set(-0.026, -0.18, 0);
+  stickA.rotation.z = -0.08;
+  const stickB = part(cyl(0.017, 0.019, 0.28, 10), M.wood);
+  stickB.position.set(0.026, -0.22, -0.015);
+  stickB.rotation.z = 0.07;
+  nunProp.add(stickA, stickB);
+  nunProp.visible = equipped !== "nunchaku";
+  const nunDock = new THREE.Group();
+  nunDock.rotation.x = Math.PI / 2;
+  nunDock.position.set(0, -0.04, 0);
+  nunDock.scale.setScalar(0.9);
+  nunMount.add(nunProp, nunDock);
+  torso.add(nunMount);
+
+  // D. Coiled Kusari-fundo clipped cleanly at the right-rear waist harness.
+  const kusMount = new THREE.Group();
+  kusMount.position.set(-0.23 * b, 0.11, -0.13);
+  kusMount.rotation.set(0.08, -0.28, 0.06);
+  const kusRing = part(geo("kusRing", () => new THREE.TorusGeometry(0.022, 0.005, 6, 12)), chainIron);
+  kusRing.position.set(0, -0.02, 0);
+  kusMount.add(kusRing);
+  const kusProp = new THREE.Group();
+  const kusCoil = part(geo("kusPropCoil", () => new THREE.TorusGeometry(0.042, 0.01, 8, 18)), M.iron);
+  kusCoil.rotation.y = Math.PI / 2;
+  kusCoil.position.y = -0.05;
+  const kusDrop = part(cyl(0.006, 0.006, 0.22, 6), M.iron);
+  kusDrop.position.y = -0.16;
+  const kusWeight = part(rbox(0.055, 0.085, 0.055, 0.012), M.iron);
+  kusWeight.position.y = -0.27;
+  kusProp.add(kusCoil, kusDrop, kusWeight);
+  kusProp.visible = equipped !== "kusari";
+  const kusDock = new THREE.Group();
+  kusDock.position.set(0, -0.04, 0);
+  kusDock.scale.setScalar(0.72);
+  kusMount.add(kusProp, kusDock);
+  torso.add(kusMount);
+
+  return {
+    extra,
+    loin,
+    mounts: {
+      katana: { dock: katanaDock, prop: katanaProp },
+      bo: { dock: boDock, prop: boProp },
+      nunchaku: { dock: nunDock, prop: nunProp },
+      kusari: { dock: kusDock, prop: kusProp },
+    },
+  };
 }
 
 /** Tactical gear of the clan, after the concept art: black fatigues with red kit. */
@@ -783,20 +892,21 @@ export function bossKit(style: "ox" | "bell" | "tide" | "mask" | "genryu", { tor
   return extra;
 }
 
-/** The hero's long black hooded cloak. Arched neatly over the carapace so it never clips, open in front for the harness. */
+/** The hero's straight-draping black Ronin cloak, tailored to shoulder width while covering the shell. */
 export const CLOAK = (b: number, seed: number): CapeSpec => ({
-  top: 0.71,
-  length: 1.32,
-  rNeck: 0.15,
-  rShoulder: 0.37 * Math.max(1, b * 0.94),
-  rHem: 0.54,
-  sx: 1.08,
-  cz: -0.06,
-  wrapNeck: Math.PI * 1.52,
-  wrapBody: Math.PI * 0.94,
-  tatter: 0.16,
+  top: 0.765,
+  length: 1.26,
+  rNeck: 0.19,
+  rShoulder: 0.355 * b,
+  rHem: 0.365 * b,
+  sx: 1.0,
+  cz: -0.07,
+  wrapNeck: Math.PI * 1.18,
+  wrapBody: Math.PI * 0.64,
+  tatter: 0.09,
   seed,
-  archBack: 0.09,
+  flatBack: true,
+  backZ: -0.32,
 });
 
 /** The clan's tattered red cloth, hanging from one shoulder down the back. */

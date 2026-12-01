@@ -20,8 +20,7 @@ import { Labels } from "./labels";
 import { Ambient } from "./ambient";
 import { Crowd, Ground } from "./crowd";
 import { Dressing } from "./dressing";
-import { loadHeroModel, type HeroModel } from "./heroModel";
-import { applyPose, buildRig, disposeRig, easeYaw, holdWeapon, setFlash, type Pose, type Rig } from "./rig";
+import { applyPose, buildRig, disposeRig, easeYaw, holdWeapon, setFlash, switchHeroWeapon, type Pose, type Rig } from "./rig";
 import { Telegraph } from "./telegraph";
 import { Trail } from "./trail";
 
@@ -129,9 +128,6 @@ export class Renderer {
   private effects: Effects | null = null;
   private zoneVersion = -1;
   private hero: CharView | null = null;
-  private heroModel: HeroModel | null = null;
-  private heroModelLoading = false;
-  private disposed = false;
   private blade: Blade = { inHand: false, anim: 0, to: false, calm: 99 };
   private enemies = new Map<number, CharView>();
   private npcs = new Map<Npc, CharView>();
@@ -631,33 +627,19 @@ export class Renderer {
     const g = this.game;
     const p = g.player;
     const key = p.weapon;
-    if (!this.hero || this.hero.key !== key) {
-      if (this.hero) this.dropChar(this.hero);
+    if (!this.hero) {
       this.hero = this.makeChar(key, buildRig(heroLook(p.weapon)), true, false);
       this.blade = { inHand: false, anim: 0, to: false, calm: 99 };
+    } else if (this.hero.key !== key) {
+      if (!switchHeroWeapon(this.hero.rig, p.weapon, this.blade.inHand)) {
+        this.dropChar(this.hero);
+        this.hero = this.makeChar(key, buildRig(heroLook(p.weapon)), true, false);
+        this.blade = { inHand: false, anim: 0, to: false, calm: 99 };
+      } else {
+        this.hero.key = key;
+      }
     }
     const v = this.hero;
-    if (!this.heroModel && !this.heroModelLoading) {
-      this.heroModelLoading = true;
-      loadHeroModel("/models/ren.glb")
-        .then((m) => {
-          if (this.disposed) {
-            m.dispose();
-            return;
-          }
-          this.heroModel = m;
-        })
-        .catch(() => {
-          // Keep procedural rig fallback if custom GLB fails to load.
-        });
-    }
-    if (this.heroModel) {
-      if (this.heroModel.group.parent !== v.rig.root) {
-        v.rig.root.add(this.heroModel.group);
-      }
-      v.rig.body.visible = false;
-      this.heroModel.update(dt, p.speed, p.act.kind, this.time);
-    }
     const sprint = g.input.sprinting() && !p.crouch;
     const combat = !!g.lock || (p.act.kind !== "idle" && !["getup", "slide", "vault", "wallrun", "hang", "mantle", "ledgehop", "parkour_roll"].includes(p.act.kind)) || g.enemies.some((e) => e.aware && e.state !== "dead" && !e.object && dist(e, p) < 16);
     const reach = this.updateBlade(v.rig, combat, dt);
@@ -678,11 +660,12 @@ export class Renderer {
     applyPose(v.rig, hp.pose, dt, p.hp <= 0 ? 24 : p.act.kind === "attack" || p.act.kind === "ledgehop" || p.act.kind === "vault" ? 34 : 22);
     if (v.rig.tails) {
       if (p.hp <= 0) {
-        v.rig.tails.rotation.x = -0.14 + Math.sin(this.time * 2) * 0.025;
+        v.rig.tails.rotation.x = -0.24 + Math.sin(this.time * 2) * 0.025;
         v.rig.tails.rotation.y = Math.cos(this.time * 1.4) * 0.02;
       } else {
-        v.rig.tails.rotation.x = -0.25 - Math.min(0.95, p.speed * 0.13) + Math.sin(this.time * 7.5) * (0.05 + p.speed * 0.012);
-        v.rig.tails.rotation.y = Math.cos(this.time * 5.2) * (0.04 + p.speed * 0.015);
+        // Positive X pitch lifts -Z tails into the wind so they flutter cleanly over the collar & cloak.
+        v.rig.tails.rotation.x = 0.04 + Math.min(0.46, p.speed * 0.06) + Math.sin(this.time * 5.8) * (0.08 + p.speed * 0.012);
+        v.rig.tails.rotation.y = Math.cos(this.time * 3.9) * (0.12 + p.speed * 0.018);
       }
     }
     setFlash(v.rig, p.flash > 0 ? p.flash * 4 : p.counterT > 0 ? 0.15 + Math.sin(this.time * 20) * 0.1 : 0);
@@ -724,9 +707,8 @@ export class Renderer {
   }
 
   /**
-   * Out of a fight the katana rides in its scabbard on the hero's back. When a fight starts he
-   * reaches over his shoulder and draws it; a few seconds after it ends he puts it away. An
-   * attack or guard while it is sheathed draws it at once, as part of the move.
+   * Out of a fight the active weapon rides in its scabbard/mount on Ren's back or belt. When a fight
+   * starts he reaches to draw it; a few seconds after it ends (or when climbing ledges) he puts it away.
    */
   private updateBlade(rig: Rig, fight: boolean, dt: number) {
     const b = this.blade;
@@ -741,6 +723,12 @@ export class Renderer {
       b.anim = 0;
       holdWeapon(rig, true);
       sound.playSfx("drawBlade", { volume: 0.62 });
+      return 0;
+    }
+    if (!fight && (p.act.kind === "hang" || p.act.kind === "mantle") && b.inHand) {
+      b.inHand = false;
+      b.anim = 0;
+      holdWeapon(rig, false);
       return 0;
     }
     if (!b.anim && want !== b.inHand && p.act.kind === "idle") {
@@ -1166,13 +1154,10 @@ export class Renderer {
   }
 
   dispose() {
-    this.disposed = true;
     this.unsubSettings();
     this.resizeObs.disconnect();
     this.renderer.domElement.removeEventListener("webglcontextlost", this.handleContextLost);
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.handleContextRestored);
-    this.heroModel?.dispose();
-    this.heroModel = null;
     if (this.hero) this.dropChar(this.hero);
     this.hero = null;
     for (const v of this.enemies.values()) this.dropChar(v);
