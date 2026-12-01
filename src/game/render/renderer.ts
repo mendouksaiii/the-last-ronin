@@ -20,6 +20,7 @@ import { Labels } from "./labels";
 import { Ambient } from "./ambient";
 import { Crowd, Ground } from "./crowd";
 import { Dressing } from "./dressing";
+import { loadHeroModel, type HeroModel } from "./heroModel";
 import { applyPose, buildRig, disposeRig, easeYaw, holdWeapon, setFlash, type Pose, type Rig } from "./rig";
 import { Telegraph } from "./telegraph";
 import { Trail } from "./trail";
@@ -128,6 +129,9 @@ export class Renderer {
   private effects: Effects | null = null;
   private zoneVersion = -1;
   private hero: CharView | null = null;
+  private heroModel: HeroModel | null = null;
+  private heroModelLoading = false;
+  private disposed = false;
   private blade: Blade = { inHand: false, anim: 0, to: false, calm: 99 };
   private enemies = new Map<number, CharView>();
   private npcs = new Map<Npc, CharView>();
@@ -633,6 +637,27 @@ export class Renderer {
       this.blade = { inHand: false, anim: 0, to: false, calm: 99 };
     }
     const v = this.hero;
+    if (!this.heroModel && !this.heroModelLoading) {
+      this.heroModelLoading = true;
+      loadHeroModel("/models/ren.glb")
+        .then((m) => {
+          if (this.disposed) {
+            m.dispose();
+            return;
+          }
+          this.heroModel = m;
+        })
+        .catch(() => {
+          // Keep procedural rig fallback if custom GLB fails to load.
+        });
+    }
+    if (this.heroModel) {
+      if (this.heroModel.group.parent !== v.rig.root) {
+        v.rig.root.add(this.heroModel.group);
+      }
+      v.rig.body.visible = false;
+      this.heroModel.update(dt, p.speed, p.act.kind, this.time);
+    }
     const sprint = g.input.sprinting() && !p.crouch;
     const combat = !!g.lock || (p.act.kind !== "idle" && !["getup", "slide", "vault", "wallrun", "hang", "mantle", "ledgehop", "parkour_roll"].includes(p.act.kind)) || g.enemies.some((e) => e.aware && e.state !== "dead" && !e.object && dist(e, p) < 16);
     const reach = this.updateBlade(v.rig, combat, dt);
@@ -1141,10 +1166,13 @@ export class Renderer {
   }
 
   dispose() {
+    this.disposed = true;
     this.unsubSettings();
     this.resizeObs.disconnect();
     this.renderer.domElement.removeEventListener("webglcontextlost", this.handleContextLost);
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.handleContextRestored);
+    this.heroModel?.dispose();
+    this.heroModel = null;
     if (this.hero) this.dropChar(this.hero);
     this.hero = null;
     for (const v of this.enemies.values()) this.dropChar(v);
